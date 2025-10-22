@@ -46,7 +46,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY apps ./apps
 COPY config ./config
 COPY manage.py ./manage.py
-#COPY locale ./locale
+COPY templates ./templates
 COPY deployment/docker/startup.sh ./startup.sh
 
 # Make startup scripts executable

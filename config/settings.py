@@ -41,6 +41,7 @@ ALLOWED_HOSTS = ["*"]
 # Application definition
 
 INSTALLED_APPS = [
+    "unfold",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -70,7 +71,7 @@ MIDDLEWARE = [
 ]
 
 # Custom user model
-# AUTH_USER_MODEL = "users.User"
+AUTH_USER_MODEL = "users.User"
 
 # REST Framework settings
 REST_FRAMEWORK = {
@@ -106,7 +107,7 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": env.bool("ROTATE_REFRESH_TOKENS", default=False),
     "BLACKLIST_AFTER_ROTATION": env.bool("BLACKLIST_AFTER_ROTATION", default=True),
     "UPDATE_LAST_LOGIN": env.bool("UPDATE_LAST_LOGIN", default=False),
-    "ALGORITHM": env.str("JWT_ALGORITHM", default="RS256"),
+    "ALGORITHM": env.str("JWT_ALGORITHM", default="HS256"),
     "SIGNING_KEY": env.str("JWT_PRIVATE_KEY", default=""),
     "AUDIENCE": env.str("JWT_AUDIENCE", default=None),
     "ISSUER": env.str("JWT_ISSUER", default=None),
@@ -269,11 +270,18 @@ AWS_S3_OBJECT_PARAMETERS = {
 }
 AWS_QUERYSTRING_AUTH = True
 AWS_S3_FILE_OVERWRITE = False
+AWS_STORAGE_MEDIA_BUCKET_NAME = env.str(
+    "AWS_STORAGE_MEDIA_BUCKET_NAME", default="media"
+)
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+DEFAULT_FROM_EMAIL = "webmaster@localhost"
+
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Celery Configuration
 CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default="redis://localhost:6379/0")
@@ -290,3 +298,6 @@ CELERY_TASK_QUEUES = {
         "routing_key": "celery",
     },
 }
+
+# Frontend url
+FRONTEND_URL = env.str("FRONTEND_URL", default="http://localhost:3000")

@@ -45,7 +45,7 @@ services:
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
-      - AWS_S3_ENDPOINT_URL=host.docker.internal:9000
+      - AWS_S3_ENDPOINT_URL=http://host.docker.internal:9000
       - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
       - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
       - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
@@ -58,7 +58,7 @@ services:
       msop-rabbitmq:
         condition: service_healthy
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8000/common/health" ]
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/api/v1/health" ]
       start_interval: 2s
       start_period: 2s
       interval: 30s
@@ -73,7 +73,7 @@ services:
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
-      - AWS_S3_ENDPOINT_URL=host.docker.internal:9000
+      - AWS_S3_ENDPOINT_URL=http://host.docker.internal:9000
       - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
       - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
       - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
@@ -90,7 +90,7 @@ services:
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
-      - AWS_S3_ENDPOINT_URL=host.docker.internal:9000
+      - AWS_S3_ENDPOINT_URL=http://host.docker.internal:9000
       - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
       - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
       - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
