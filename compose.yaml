@@ -1,0 +1,149 @@
+services:
+  msop-postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_DB: msop
+      POSTGRES_USER: msopuser
+      POSTGRES_PASSWORD: msoppassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U msopuser" ]
+      start_interval: 2s
+      start_period: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  msop-rabbitmq:
+    image: rabbitmq:latest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: [ "CMD", "rabbitmqctl", "status" ]
+      start_interval: 2s
+      start_period: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  msop-api:
+    build:
+      context: .
+      dockerfile: deployment/docker/Dockerfile
+    image: msop-api
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
+      - AWS_S3_ENDPOINT_URL=host.docker.internal:9000
+      - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
+      - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
+      - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
+      - CELERY_TASK_ALWAYS_EAGER=False
+    depends_on:
+      msop-postgres:
+        condition: service_healthy
+      msop-minio:
+        condition: service_healthy
+      msop-rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/common/health" ]
+      start_interval: 2s
+      start_period: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  msop-celery-worker:
+    image: msop-api
+    command: celery -A config worker -l INFO -Q celery
+    env_file:
+      - .env
+    environment:
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
+      - AWS_S3_ENDPOINT_URL=host.docker.internal:9000
+      - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
+      - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
+      - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
+      - CELERY_TASK_ALWAYS_EAGER=False
+    depends_on:
+      - msop-rabbitmq
+      - msop-api
+
+  msop-celery-beat:
+    image: msop-api
+    command: celery -A config beat -l DEBUG
+    env_file:
+      - .env
+    environment:
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
+      - AWS_S3_ENDPOINT_URL=host.docker.internal:9000
+      - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
+      - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
+      - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
+      - CELERY_TASK_ALWAYS_EAGER=False
+    depends_on:
+      - msop-rabbitmq
+      - msop-api
+
+  msop-minio:
+    image: minio/minio:RELEASE.2025-02-28T09-55-16Z
+    volumes:
+      - ./minio_data:/data
+    command:
+      - server
+      - --address=0.0.0.0:9000
+      - --console-address=0.0.0.0:9001
+      - /data
+    environment:
+      - MINIO_ROOT_USER=${MINIO_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_PASSWORD:-minioadmin}
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/ready" ]
+      start_interval: 2s
+      start_period: 2s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "9001:9001"
+      - "9000:9000"
+
+  msop-minio-setup:
+    image: minio/mc:latest
+    labels: [ "one-off" ]
+    environment:
+      - MINIO_ROOT_USER=${MINIO_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_PASSWORD:-minioadmin}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until mc alias set s3minio http://msop-minio:9000 ${MINIO_USER:-minioadmin} ${MINIO_PASSWORD:-minioadmin}; do sleep 1; done
+        mc admin accesskey create s3minio/ --access-key ${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG} --secret-key ${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
+        mc admin policy attach s3minio readwrite --user ${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
+        mc mb s3minio/media
+        mc anonymous set public s3minio/media 
+        mc version enable s3minio/media
+    depends_on:
+      msop-minio:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  minio_data:
