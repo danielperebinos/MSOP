@@ -57,6 +57,9 @@ INSTALLED_APPS = [
     "django_celery_results",
     # Local apps
     "apps.users",
+    "apps.videos",
+    "apps.inference",
+    "apps.credits",
 ]
 
 MIDDLEWARE = [
@@ -279,25 +282,25 @@ AWS_STORAGE_MEDIA_BUCKET_NAME = env.str(
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-DEFAULT_FROM_EMAIL = "webmaster@localhost"
+# Email
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env.str("EMAIL_HOST", default="mailpit")
+EMAIL_PORT = env.int("EMAIL_PORT", default=1025)
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
+EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="")
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="no-reply@example.local")
 
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Celery Configuration
-CELERY_BROKER_URL = env.str("CELERY_BROKER_URL", default="redis://localhost:6379/0")
+CELERY_BROKER_URL = env.str(
+    "CELERY_BROKER_URL", default="amqp://guest:guest@msop-rabbitmq:5672//"
+)
 CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
 CELERY_RESULT_BACKEND = "django-db"
 CELERY_RESULT_EXTENDED = True
-CELERY_RESULT_EXPIRES = 432000  # 5 days
-
-# Celery queue settings
+CELERY_RESULT_EXPIRES = 432000
 CELERY_TASK_DEFAULT_QUEUE = "celery"
-CELERY_TASK_QUEUES = {
-    "celery": {
-        "exchange": "celery",
-        "routing_key": "celery",
-    },
-}
 
 # Frontend url
 FRONTEND_URL = env.str("FRONTEND_URL", default="http://localhost:3000")

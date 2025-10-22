@@ -9,7 +9,7 @@ from django.utils.http import urlsafe_base64_encode
 from apps.users.models import User
 
 
-@shared_task
+@shared_task(track_started=True)
 def send_confirmation_email(user_id: int):
     user = User.objects.get(pk=user_id)
     token = default_token_generator.make_token(user)
@@ -32,7 +32,7 @@ def send_confirmation_email(user_id: int):
     )
 
 
-@shared_task
+@shared_task(track_started=True)
 def send_reset_password_email(user_id: int):
     user = User.objects.get(pk=user_id)
     token = default_token_generator.make_token(user)
@@ -54,6 +54,7 @@ def send_reset_password_email(user_id: int):
     )
 
 
+@shared_task(track_started=True)
 def resend_email_confirmation(user_id: int):
     user = User.objects.get(pk=user_id)
     token = default_token_generator.make_token(user)

@@ -13,3 +13,10 @@ app.config_from_object("config.settings", namespace="CELERY")
 
 app.conf.result_expires = 300
 app.autodiscover_tasks()
+
+app.conf.beat_schedule = {
+    "refresh-subscription-credits-daily": {
+        "task": "apps.credits.tasks.refresh_subscription_credits",
+        "schedule": 86400.0,  # every 24 hours
+    },
+}
