@@ -52,7 +52,8 @@ services:
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
-      - AWS_S3_ENDPOINT_URL=http://host.docker.internal:9000
+      - AWS_S3_INTERNAL_ENDPOINT=http://msop-minio:9000
+      - AWS_S3_PUBLIC_ENDPOINT=http://localhost:9000
       - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
       - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
       - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
@@ -80,7 +81,7 @@ services:
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
-      - AWS_S3_ENDPOINT_URL=http://host.docker.internal:9000
+      - AWS_S3_ENDPOINT_URL=http://localhost:9000
       - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
       - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
       - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
@@ -97,7 +98,7 @@ services:
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-G1uE61xrt1ueo6wLsBvG}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-yLFTfwPifnQc2SfiiJjcJFvX0lyct9K36j7RW1yi}
-      - AWS_S3_ENDPOINT_URL=http://host.docker.internal:9000
+      - AWS_S3_ENDPOINT_URL=http://localhost:9000
       - AWS_S3_USE_SSL=${AWS_S3_USE_SSL:-False}
       - CELERY_BROKER_URL=amqp://guest:guest@msop-rabbitmq:5672//
       - DATABASE_URL=postgresql://msopuser:msoppassword@msop-postgres:5432/msop
@@ -118,6 +119,9 @@ services:
     environment:
       - MINIO_ROOT_USER=${MINIO_USER:-minioadmin}
       - MINIO_ROOT_PASSWORD=${MINIO_PASSWORD:-minioadmin}
+      - MINIO_NOTIFY_WEBHOOK_ENABLE_msop=on
+      - MINIO_NOTIFY_WEBHOOK_ENDPOINT_msop=http://msop-api:8000/api/v1/videos/webhook/
+      - MINIO_NOTIFY_WEBHOOK_QUEUE_LIMIT_msop=1000
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/ready" ]
       start_interval: 2s
@@ -147,6 +151,7 @@ services:
         mc mb s3minio/media
         mc anonymous set public s3minio/media 
         mc version enable s3minio/media
+        mc event add s3minio/media arn:minio:sqs::msop:webhook --event put,delete
     depends_on:
       msop-minio:
         condition: service_healthy

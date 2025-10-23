@@ -264,7 +264,10 @@ AWS_ACCESS_KEY_ID = env.str("AWS_ACCESS_KEY_ID", default="zOMCBohzg8gJ4Yaix9K7")
 AWS_SECRET_ACCESS_KEY = env.str(
     "AWS_SECRET_ACCESS_KEY", default="Pykbs3meZOWAr2DKEHH2jqlXqNv62dG5wc00sgLJ"
 )
-AWS_S3_ENDPOINT_URL = f"{env.str('AWS_S3_ENDPOINT_URL', default='localhost:49000')}"
+AWS_S3_ENDPOINT_URL = env.str("AWS_S3_INTERNAL_ENDPOINT", "http://msop-minio:9000")
+AWS_S3_PUBLIC_ENDPOINT_URL = env.str(
+    "AWS_S3_PUBLIC_ENDPOINT_URL", "http://localhost:9000"
+)
 AWS_S3_USE_SSL = env.bool("AWS_S3_USE_SSL", default=False)
 AWS_S3_REGION_NAME = env.str("AWS_S3_REGION_NAME", default="eu-central-1")
 AWS_DEFAULT_ACL = None

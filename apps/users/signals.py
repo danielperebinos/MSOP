@@ -11,5 +11,4 @@ User = settings.AUTH_USER_MODEL
 @receiver(post_save, sender=User)
 def create_user_subscription(sender, instance, created, **kwargs):
     if created:
-        send_confirmation_email.delay(instance.pk)
         send_confirmation_email.delay(instance.id)

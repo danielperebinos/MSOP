@@ -4,7 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny
 from rest_framework.viewsets import GenericViewSet
 from rest_framework.mixins import CreateModelMixin
-from rest_framework_simplejwt.tokens import Token
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.users.serializers import (
     UserSerializer,
@@ -41,7 +41,7 @@ class UserViewSet(CreateModelMixin, GenericViewSet):
         serializer = UserSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        token = Token.for_user(user)
+        token = RefreshToken.for_user(user)
         return Response(
             {"refresh": str(token), "access": str(token.access_token)},
             status=status.HTTP_200_OK,
