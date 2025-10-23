@@ -28,7 +28,7 @@ def set_video_status(sender, instance, **kwargs):
         if (
             instance.size > 0
             and instance.type
-            and instance.status != VideoStatus.COMPLETE
+            and instance.status not in [VideoStatus.UPLOADED, VideoStatus.PROCESSED]
         ):
-            instance.status = VideoStatus.COMPLETE
+            instance.status = VideoStatus.UPLOADED
             instance.save(update_fields=["status"])

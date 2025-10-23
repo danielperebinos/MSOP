@@ -13,8 +13,7 @@ def process_video(video_id):
             video = Video.objects.select_for_update().get(id=video_id)
             user = video.user
 
-            # TODO: Get video duration from the file
-            video_duration_seconds = 60  # Placeholder
+            video_duration_seconds = video.duration
             required_credits = int(video_duration_seconds / 10)
 
             credit_balance, created = CreditBalance.objects.get_or_create(user=user)

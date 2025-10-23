@@ -7,12 +7,13 @@ from rest_framework.fields import CurrentUserDefault
 class ShortVideoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Video
-        fields = ("id", "title", "file", "size", "status", "type")
+        fields = ("id", "title", "file", "size", "status", "type", "duration")
         read_only_fields = ("id", "file", "size", "status", "type", "title")
 
 
 class VideoSerializer(serializers.ModelSerializer):
     user = serializers.HiddenField(default=CurrentUserDefault())
+    duration = serializers.FloatField(required=False)
 
     class Meta:
         model = Video
@@ -44,9 +45,3 @@ class WebhookDataSerializer(serializers.Serializer):
     EventName = serializers.CharField()
     Key = serializers.CharField()
     Records = S3RecordSerializer(many=True)
-
-
-class VideoWebhookSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    upload_url = serializers.CharField()
-    webhook_data = WebhookDataSerializer()

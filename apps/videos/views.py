@@ -12,8 +12,10 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
+from django_filters.rest_framework import DjangoFilterBackend
 
 from apps.videos.constants import VideoStatus
+from apps.videos.filterset import VideoFilterset
 from apps.videos.models import Video, file_upload_to
 from apps.videos.serializers import (
     VideoSerializer,
@@ -22,6 +24,9 @@ from apps.videos.serializers import (
 
 
 from apps.videos.tasks import process_video
+
+from apps.credits.models import CreditBalance
+
 
 class VideoViewSet(
     mixins.RetrieveModelMixin,
@@ -39,6 +44,8 @@ class VideoViewSet(
     queryset = Video.objects.all()
     serializer_class = VideoSerializer
     permission_classes = [IsAuthenticated]
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = VideoFilterset
     ordering_fields = ["created_at", "id", "title", "size", "type", "status"]
     ordering = ["-created_at"]
 
@@ -48,6 +55,15 @@ class VideoViewSet(
     @action(detail=True, methods=["post"], url_path="process")
     def process_video(self, request, pk=None):
         video = self.get_object()
+        # Check if user has enough credits
+        credit_balance = CreditBalance.objects.get(user=request.user)
+        required_credits = int(video.duration / 10)
+        if credit_balance.credits < required_credits:
+            return Response(
+                {"error": "Insufficient credits"},
+                status=status.HTTP_402_PAYMENT_REQUIRED,
+            )
+
         process_video.delay(video.id)
         return Response({"status": "processing started"}, status=status.HTTP_200_OK)
 
@@ -75,6 +91,9 @@ class VideoViewSet(
             video.file.name = file_upload_to(video, video.title)
             video.save(update_fields=["file"])
 
+            # Calculate required credits
+            required_credits = int(video.duration / 10) if video.duration else 0
+
             # Generate a presigned PUT URL for uploading the video
             s3_client = boto3.client(
                 "s3",
@@ -100,6 +119,8 @@ class VideoViewSet(
                 "status": video.status,
                 "file": video.file.name,
                 "upload_url": upload_url,
+                "duration": video.duration,
+                "required_credits": required_credits,
             }
 
             return Response(response_data, status=status.HTTP_201_CREATED)
@@ -126,7 +147,7 @@ class VideoViewSet(
     def webhook(self, request, *args, **kwargs):
         """
         Handles S3 webhook notifications for:
-        - ObjectCreated:Put → mark video as complete
+        - ObjectCreated:Put → mark video as uploaded
         - ObjectRemoved:Delete → mark video as deleted
         """
         # Parse request data safely
@@ -163,7 +184,7 @@ class VideoViewSet(
                 metadata = default_storage.connection.meta.client.head_object(
                     Bucket=default_storage.bucket_name, Key=object_key
                 )
-                video.status = VideoStatus.COMPLETE
+                video.status = VideoStatus.UPLOADED
                 video.type = metadata.get("ContentType")
                 video.size = metadata.get("ContentLength")
 
