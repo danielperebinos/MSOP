@@ -21,6 +21,8 @@ from apps.videos.serializers import (
 )
 
 
+from apps.videos.tasks import process_video
+
 class VideoViewSet(
     mixins.RetrieveModelMixin,
     mixins.DestroyModelMixin,
@@ -42,6 +44,12 @@ class VideoViewSet(
 
     def get_queryset(self):
         return self.queryset.filter(user=self.request.user)
+
+    @action(detail=True, methods=["post"], url_path="process")
+    def process_video(self, request, pk=None):
+        video = self.get_object()
+        process_video.delay(video.id)
+        return Response({"status": "processing started"}, status=status.HTTP_200_OK)
 
     @extend_schema(
         summary="Create presigned upload URL",
